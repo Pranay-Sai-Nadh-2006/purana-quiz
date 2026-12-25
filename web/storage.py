@@ -28,7 +28,14 @@ class Storage:
         self.private_schema = self.supabase or os.getenv('QUIZ_PRIVATE_SCHEMA') == '1'
         with self.transaction():
             if url and self.private_schema:
-                self.execute('CREATE SCHEMA IF NOT EXISTS purana_quiz')
+                # A restricted runtime role uses tables provisioned by the owner.
+                if self.execute("SELECT current_schema()").fetchone()[0] == 'purana_quiz':
+                    if not self.execute("SELECT has_schema_privilege(current_user, 'purana_quiz', 'CREATE')").fetchone()[0]:
+                        for table in ('users', 'sessions', 'results', 'edits', 'reports', 'photos'):
+                            self.execute(f'SELECT 1 FROM {table} LIMIT 0')
+                        return
+                else:
+                    self.execute('CREATE SCHEMA IF NOT EXISTS purana_quiz')
                 self.execute('REVOKE ALL ON SCHEMA purana_quiz FROM PUBLIC')
             for statement in SCHEMA:
                 self.execute(statement)
