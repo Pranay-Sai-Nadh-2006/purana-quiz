@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Purana Quiz</string>
+    <string name="title_activity_main">Purana Quiz</string>
+    <string name="package_name">org.puranaquiz.learning</string>
+    <string name="custom_url_scheme">org.puranaquiz.learning</string>
+</resources>

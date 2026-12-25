@@ -1,0 +1,51 @@
+import sqlite3,json,http.client,threading,time,sys,openpyxl,io
+sys.path.insert(0,'.')
+import server as s
+s.db=sqlite3.connect(':memory:',check_same_thread=False)
+s.db.executescript(s.Path('server.py').read_text().split("db.executescript('''")[1].split("'''")[0])
+test=s.ThreadingHTTPServer(('127.0.0.1',0),s.Handler)
+threading.Thread(target=test.serve_forever,daemon=True).start()
+def call(action,p={},cookie='',key=''):
+    conn=http.client.HTTPConnection('127.0.0.1',test.server_port)
+    binary=isinstance(p,bytes)
+    conn.request('POST','/api/'+action,p if binary else json.dumps(p),{'X-Quiz':'1','X-Admin':key,'Cookie':cookie,'Content-Type':'application/octet-stream' if binary else 'application/json'})
+    res=conn.getresponse()
+    obj=json.loads(res.read())
+    if res.getheader('Set-Cookie'):obj['session']=res.getheader('Set-Cookie').split(';')[0]
+    conn.close()
+    assert 'error' not in obj if isinstance(obj,dict) else True,obj
+    return obj
+creds=dict(name='tester',password='example-only')
+sess=call('register',creds)['session']
+assert call('boot',cookie=sess)['user']=='tester'
+call('logout',cookie=sess)
+assert not call('boot',cookie=sess)['user']
+sess=call('login',creds)['session']
+r1=call('create',cookie=sess)
+r2=call('join',{'code':r1['code']})
+assert r1['ids']==r2['ids']
+time.sleep(4.2)
+picks=[s.active()[k]['options'][0] for k in r1['ids']]
+for i,pick in enumerate(picks):
+    for r in [r1,r2]:
+        result=call('play',dict(code=r['code'],seat=r['seat'],index=i,pick=pick if r is r1 else None))
+assert [x['score'] for x in result['players']]==[5,0]
+call('result',dict(ids=r1['ids'],topic=12,mode='Live',picks=picks),sess)
+assert call('board',{'days':7})==[['tester',5,1]]
+def admin(**p):return call('admin',p,key=s.admin)
+q=s.original['o0-0'].copy()
+call('report',dict(id=q['id'],msg='sample'))
+assert admin()['reports']
+q['verified']=True
+admin(op='save',q=q)
+assert not admin()['reports']
+assert s.active()[q['id']]['verified']
+admin(op='delete',id=q['id'])
+assert not s.active()[q['id']]
+wb=openpyxl.load_workbook('template.xlsx')
+wb.active.append([1,1,q['prompt'],*q['options'],q['note'],q['source']])
+raw=io.BytesIO()
+wb.save(raw)
+assert call('admin',raw.getvalue(),key=s.admin)['count']==1
+print('Account, ranking, two-client race, report, review, delete and Excel import OK')
+test.shutdown()
