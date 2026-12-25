@@ -43,7 +43,7 @@ Review the [Blueprint](render.yaml) in Render, confirm the free plan and deploy.
 
 ## Run the web app
 
-The frontend uses HTML, CSS and JavaScript. The Python server stores accounts, results and editorial changes in SQLite. Use Python 3.11 or later. From the repository root, run the following commands on macOS or Linux.
+The frontend uses HTML, CSS and JavaScript. The Python server uses SQLite by default and supports [PostgreSQL](web/README.md#postgresql-storage) through DATABASE_URL. Use Python 3.11 or later. From the repository root, run the following commands on macOS or Linux.
 
 ```sh
 cd web

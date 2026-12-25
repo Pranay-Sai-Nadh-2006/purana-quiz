@@ -3,6 +3,11 @@ sys.path.insert(0,'.')
 import tempfile, os
 temp=tempfile.TemporaryDirectory()
 os.environ['QUIZ_DATA_DIR']=temp.name
+# Never use the live deployment's database or admin key for tests.
+os.environ.pop('DATABASE_URL', None)
+os.environ.pop('QUIZ_ADMIN_KEY', None)
+if os.getenv('TEST_DATABASE_URL'):
+    os.environ['DATABASE_URL']=os.environ['TEST_DATABASE_URL']
 import server as s
 test=s.ThreadingHTTPServer(('127.0.0.1',0),s.Handler)
 threading.Thread(target=test.serve_forever,daemon=True).start()
@@ -32,6 +37,11 @@ for i,pick in enumerate(picks):
         result=call('play',dict(code=r['code'],seat=r['seat'],index=i,pick=pick if r is r1 else None))
 assert [x['score'] for x in result['players']]==[5,0]
 call('result',dict(ids=r1['ids'],topic=12,mode='Live',picks=picks),sess)
+# Simulate a restart using the same database and a fresh connection.
+s.db.close()
+s.db=s.Storage(os.getenv('DATABASE_URL'),s.private/'quiz.sqlite')
+assert call('boot',cookie=sess)['history'][0]['score']==5
+call('result',dict(ids=r1['ids'],topic=12,mode='Practice',picks=picks),sess)
 assert call('board',{'days':7})==[['tester',5,1]]
 def admin(**p):return call('admin',p,key=s.admin)
 translated=s.original['l1-0-0'].copy()

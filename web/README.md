@@ -27,3 +27,13 @@ The bank has 303 direct English questions and 183 translated questions per regio
 ## Development
 
 Edit questions.js and library.js for the bundled data, app.js for play, plus.js for extra views, style.css for presentation. Run `node build.cjs` from this directory to validate the base records and rebuild bank.json and ../Purana-Quiz.html. Restart the Python server after changing bank.json. Run `python test_server.py` for the isolated API tests using a temporary database. The mobile archive contains separate Capacitor projects and its own README. The Lora and DM Sans font licenses are in assets.
+
+## PostgreSQL storage
+
+Install the dependencies in requirements.txt. If DATABASE_URL is absent the app uses SQLite. Set DATABASE_URL through the host's secret settings to use PostgreSQL. An invalid connection stops startup so writes cannot accidentally go to a temporary file. The server creates its tables on startup. Use a single web instance because multiplayer rooms live in process memory.
+
+On Render use an internal connection URL from a database in the same workspace and region. Keep QUIZ_ADMIN_KEY stable. Free Render PostgreSQL expires after 30 days. Choose a non-expiring database for ongoing use and arrange backups. Use TLS when connecting externally. Never commit a connection URL, database file or password.
+
+To preserve an accessible SQLite database, stop writes and make a consistent backup before changing hosts. With DATABASE_URL targeting a new empty PostgreSQL database, run `python migrate_sqlite.py /path/to/backup.sqlite` before launching the new service. Compare the reported row counts. Accounts, scores, edits, reports and category images are copied transactionally. Players sign in again. The admin key is configured separately. This tool requires a local snapshot and cannot retrieve a remote temporary file.
+
+For integration tests use `python test_server.py` with TEST_DATABASE_URL pointing only to a fresh disposable PostgreSQL database. The test writes sample data. With TEST_DATABASE_URL unset the same tests use temporary SQLite.

@@ -1,5 +1,5 @@
 """Single-server quiz service. Run from this folder with python server.py."""
-import hashlib, hmac, io, json, os, re, secrets, sqlite3, time, zipfile
+import hashlib, hmac, io, json, os, re, secrets, time, zipfile
 from pathlib import Path
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from http.cookies import SimpleCookie
@@ -18,16 +18,10 @@ if not admin:
     keyfile.chmod(0o600)
     admin = keyfile.read_text().strip()
 import threading
+from storage import Storage
 lock=threading.Lock()
-db=sqlite3.connect(private/"quiz.sqlite", check_same_thread=False)
-db.executescript('''
-CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, salt BLOB, hash BLOB, avatar INTEGER);
-CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, name TEXT, expires REAL);
-CREATE TABLE IF NOT EXISTS results(name TEXT, stamp REAL, data TEXT);
-CREATE TABLE IF NOT EXISTS edits(id TEXT PRIMARY KEY, data TEXT);
-CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY, msg TEXT);
-CREATE TABLE IF NOT EXISTS photos(topic INTEGER PRIMARY KEY, url TEXT);
-''')
+db=Storage(os.getenv('DATABASE_URL'), private/'quiz.sqlite')
+
 def rows(query,*args):
     return db.execute(query,args).fetchall()
 def changes():
@@ -52,7 +46,7 @@ def save(q):
     base=original.get(key,{})
     if 'index' in base and all(obj[k]==base[k] for k in ('topic','prompt','options')):
         obj.update(index=base['index'],unit=base['unit'])
-    db.execute('replace into edits values(?,?)',(key,json.dumps(obj)))
+    db.execute('insert into edits values(?,?) on conflict(id) do update set data=excluded.data',(key,json.dumps(obj)))
     db.execute('delete from reports where id=?',(key,))
 def excel(data):
     import openpyxl
@@ -101,16 +95,16 @@ def api(handler,action,p):
         user=''
         action='boot'
     if action=='boot':
-        return dict(temporary=private==Path('/tmp/purana-data'),user=user,edits=changes(),photos=dict(rows('select * from photos')),avatar=rows('select avatar from users where name=?',user)[0][0] if user else 0,history=[json.loads(r[0]) for r in rows('select data from results where name=? order by stamp desc limit 500',user)])
+        return dict(temporary=not db.url and private==Path('/tmp/purana-data'),user=user,edits=changes(),photos=dict(rows('select * from photos')),avatar=rows('select avatar from users where name=?',user)[0][0] if user else 0,history=[json.loads(r[0]) for r in rows('select data from results where name=? order by stamp desc limit 500',user)])
     if action=='avatar':
         check(user and p['avatar'] in range(6))
         db.execute('update users set avatar=? where name=?',(p['avatar'],user))
     elif action=='board':
         days=7 if p['days']==7 else 30
-        return rows("select name,sum(json_extract(data,'$.score')),count(*) from results where stamp>? and json_extract(data,'$.mode')!='Practice' group by name order by 2 desc limit 25",now-days*86400)
+        return db.rankings(now-days*86400)
     elif action=='report':
         check(active().get(p['id']))
-        db.execute('replace into reports values(?,?)',(p['id'],content(p['msg'])))
+        db.execute('insert into reports values(?,?) on conflict(id) do update set msg=excluded.msg',(p['id'],content(p['msg'])))
     elif action in ['create','join','poll','play','result']:
         if action!='result':
             for old in list(rooms):
@@ -154,11 +148,11 @@ def api(handler,action,p):
         if op=='save':save(p['q'])
         if op=='delete':
             check(p['id'] in active())
-            db.execute('replace into edits values(?,?)',(p['id'],'null'))
+            db.execute('insert into edits values(?,?) on conflict(id) do update set data=excluded.data',(p['id'],'null'))
             db.execute('delete from reports where id=?',(p['id'],))
         if op=='photo':
             check(p['topic'] in range(12) and re.fullmatch('data:image/(png|jpeg|webp);base64,[a-zA-Z0-9+/=]+',p['url']))
-            db.execute('replace into photos values(?,?)',(p['topic'],p['url']))
+            db.execute('insert into photos values(?,?) on conflict(topic) do update set url=excluded.url',(p['topic'],p['url']))
         return dict(reports=dict(rows('select * from reports')),users=rows('select count(*) from users')[0][0],activity=rows('select count(*),count(distinct name) from results where stamp>?',now-604800)[0])
     else: raise ValueError('Unknown action')
     return {}
@@ -170,7 +164,7 @@ class Handler(SimpleHTTPRequestHandler):
     timeout = 20
     def send_head(self):
         if self.path == '/healthz':
-            with lock:
+            with lock,db.transaction():
                 db.execute('SELECT 1')
             self.send_response(200)
             self.send_header('Content-Length', '0')
@@ -187,7 +181,7 @@ class Handler(SimpleHTTPRequestHandler):
             check(0<size<2400000,'Use a file under 2 MB.')
             body=self.rfile.read(size)
             data=dict(op='import',data=body) if self.headers.get('Content-Type')=='application/octet-stream' else json.loads(body)
-            with lock,db: result=api(self,self.path.split('/')[-1],data)
+            with lock,db.transaction(): result=api(self,self.path.split('/')[-1],data)
         except Exception as exc:
             result=dict(error=str(exc) if type(exc)==ValueError else 'Check the details and try again.')
         self.send_response(200)
