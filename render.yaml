@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: purana-quiz
+    runtime: python
+    plan: free
+    rootDir: web
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.11"
+      - key: QUIZ_ADMIN_KEY
+        generateValue: true
+      - key: QUIZ_DATA_DIR
+        value: /tmp/purana-data

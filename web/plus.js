@@ -79,7 +79,7 @@ function profile(){
  }
 }
 function login(){
- modal(`<h2 id="dialog-title">Player account</h2><p>Use a public nickname for rankings. Guest scores stay on this device.</p>
+ modal(`<h2 id="dialog-title">Player account</h2>${temporaryStorage?'<p><b>Demo server.</b> Accounts and scores can reset after inactivity or a restart. Use a unique test password.</p>':''}<p>Use a public nickname for rankings. Guest scores stay on this device.</p>
  <form id="signin"><label>Nickname<input name="name" autocomplete="username" pattern="[a-zA-Z0-9_]{3,22}" required></label>
  <label>Password<input name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required></label>
  <div class="line"><button class="primary" value="login">Sign in</button><button class="secondary" value="register">Register</button></div></form>`)

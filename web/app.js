@@ -84,6 +84,7 @@ dialog.addEventListener('click', event => {
 const avatars=['🪷','🦚','🐘','🏹','🪔','🌞']
 const labels=['All levels','Easy','Medium','Hard','Expert']
 const originalBank=bank.slice()
+let temporaryStorage=false
 let user='',avatar=0,photos={},online=false,adminKey='',room=null,polling,lessonIndex=0
 let prefs={}
 try{prefs=JSON.parse(localStorage.getItem('purana-prefs')||'{}')}catch{}
@@ -129,7 +130,7 @@ async function api(path,data={},silent=false){
 }
 function hydrate(data){
  if(data){
-  online=true;user=data.user;avatar=data.avatar;photos=data.photos
+  temporaryStorage=!!data.temporary;online=true;user=data.user;avatar=data.avatar;photos=data.photos
   if(user)scores=data.history
   else try{scores=JSON.parse(localStorage.getItem(scoreKey)||'[]')}catch{scores=[]}
   bank=[...originalBank.filter(q=>!(q.id in data.edits)),...Object.values(data.edits).filter(Boolean)]

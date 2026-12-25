@@ -6,13 +6,17 @@ from http.cookies import SimpleCookie
 
 root = Path(__file__).resolve().parent
 os.chdir(root)
-private = root.parent / '.purana-data'
+private = Path(os.getenv('QUIZ_DATA_DIR') or root.parent / '.purana-data').resolve()
+if private.is_relative_to(root):
+    raise RuntimeError('Choose a data directory outside the web root.')
 private.mkdir(mode=0o700, exist_ok=True)
-keyfile = private / 'admin-key.txt'
-if not keyfile.exists():
-    keyfile.write_text(secrets.token_urlsafe(30))
-keyfile.chmod(0o600)
-admin = keyfile.read_text().strip()
+admin = os.getenv('QUIZ_ADMIN_KEY', '').strip()
+if not admin:
+    keyfile = private / 'admin-key.txt'
+    if not keyfile.exists():
+        keyfile.write_text(secrets.token_urlsafe(30))
+    keyfile.chmod(0o600)
+    admin = keyfile.read_text().strip()
 import threading
 lock=threading.Lock()
 db=sqlite3.connect(private/"quiz.sqlite", check_same_thread=False)
@@ -94,7 +98,7 @@ def api(handler,action,p):
         user=''
         action='boot'
     if action=='boot':
-        return dict(user=user,edits=changes(),photos=dict(rows('select * from photos')),avatar=rows('select avatar from users where name=?',user)[0][0] if user else 0,history=[json.loads(r[0]) for r in rows('select data from results where name=? order by stamp desc limit 500',user)])
+        return dict(temporary=private==Path('/tmp/purana-data'),user=user,edits=changes(),photos=dict(rows('select * from photos')),avatar=rows('select avatar from users where name=?',user)[0][0] if user else 0,history=[json.loads(r[0]) for r in rows('select data from results where name=? order by stamp desc limit 500',user)])
     if action=='avatar':
         check(user and p['avatar'] in range(6))
         db.execute('update users set avatar=? where name=?',(p['avatar'],user))
@@ -158,7 +162,15 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header('Cache-Control','no-store')
         self.send_header('X-Content-Type-Options','nosniff')
         super().end_headers()
+    timeout = 20
     def send_head(self):
+        if self.path == '/healthz':
+            with lock:
+                db.execute('SELECT 1')
+            self.send_response(200)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return None
         if not re.fullmatch(r'/(template.xlsx|index.html|style.css|app.js|questions.js|library.js|plus.js|manifest.webmanifest|sw.js|assets/[a-zA-Z0-9_.-]+)?',self.path.split('?')[0]):
             self.send_error(404)
             return
