@@ -39,16 +39,6 @@ The browser runs HTML, CSS and JavaScript. Render hosts the Python server, which
 
 **Signed-in players keep their scores across redeployments.** Supabase stores accounts, quiz history, question edits, reports and topic images by URL. The server calculates rankings from saved results. Live multiplayer rooms stay in server memory and end when the server restarts.
 
-## Deploy your own copy on Render
-
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Pranay-Sai-Nadh-2006/purana-quiz)
-
-Review the [Blueprint](render.yaml) in Render, confirm the free plan and deploy. When the service is live, share its HTTPS URL. The first request after inactivity can take longer.
-
-The Blueprint alone uses temporary SQLite storage. A restart, spin-down or redeployment can erase that copy’s data. For persistent storage like the live site, follow the [Supabase setup guide](web/README.md#supabase) and set `DATABASE_URL` in Render before accepting sign-ups.
-
-Run a single server instance for multiplayer. Render generates a separate `QUIZ_ADMIN_KEY` for your service. Keep both credentials in the server environment and out of GitHub.
-
 ## Run the web app
 
 Local development uses SQLite by default. To use [PostgreSQL](web/README.md#postgresql-storage), set `DATABASE_URL` to a development database. Use Python 3.11 or later. From the repository root, run the following commands on macOS or Linux.
@@ -75,6 +65,8 @@ The first run creates `.purana-data/` at the repository root. Keep the database 
 Accounts, multiplayer, shared rankings and administration require the server.
 
 ## Development and testing
+
+See the [deployment guide](DEPLOYMENT.md) to host your own copy.
 
 From `web/`, run `python test_server.py` to test the API with an isolated temporary database. Run `node build.cjs` after editing the bundled questions to validate the bank and rebuild the offline file and server data. Restart the server to load the updated bank.
 
