@@ -1,20 +1,63 @@
 # Purana Quiz
 
-A multilingual quiz about Indian epics and traditions. Play timed or practice rounds across 12 topics, review answers and challenge friends. Includes English, Telugu, Hindi, Tamil and Kannada question sets.
+Purana Quiz is a web and mobile learning app for exploring Indian epics, Puranas and traditions through short readings and multiple-choice quizzes. Players can answer in **English, Telugu, Hindi, Tamil or Kannada**, check the correct answer after every question and retry mistakes at their own pace.
 
-## Run locally
+<p align="center">
+  <img src="docs/home.png" width="38%" alt="Purana Quiz topic selection with illustrated cards for Mahabharatam and Ramayanam">
+  <img src="docs/telugu.png" width="38%" alt="Telugu Ramayanam question showing the selected answer and the correct answer">
+</p>
 
-With Python 3.11 or later, run
+## How a round works
+
+1. Choose a language and topic, then select the chapter, difficulty and number of questions.
+2. Pick one of four answers. Timed mode gives you 15 seconds per question. Practice mode has no time limit.
+3. Check the correct answer after each choice or timeout. You decide when to move on.
+4. See your score, accuracy and timed-out answers. Review the round or retry the questions you missed.
+
+For a quick first round, select **Telugu → Ramayanam → All chapters → 10 questions**.
+
+## What's included
+
+| Topic group | Quizzes |
+| --- | --- |
+| Epics and teachings | Mahabharatam, Ramayanam, Bhagavad Gita |
+| Puranas and devotional texts | Bhagavatam, Shiva Purana, Vishnu Purana, Devi Mahatmyam |
+| Stories and traditions | Dashavataram, Hindu deities, Festivals, Temples, Sacred stories |
+
+The bundled bank has **303 English questions**. Telugu, Hindi, Tamil and Kannada each cover **183 of those questions** with translated prompts and answer choices. The 36 short readings and some controls are in English. Story details can vary by tradition. The source labels give readers a starting point for checking a passage.
+
+- **Solo play** includes a daily five-question challenge, mixed quizzes, four difficulty levels, hints, 50:50 and extra time.
+- **Progress** includes score history, badges, coins and daily streaks. Guest results stay in the browser.
+- **Shared play** supports accounts, weekly and monthly rankings, challenge links and two-player rooms on the same server.
+- **Administration** lets editors review reports, maintain questions, upload category artwork and import an [Excel workbook](web/template.xlsx).
+
+## Run the web app
+
+The frontend uses HTML, CSS and JavaScript. The Python server stores accounts, results and editorial changes in SQLite. Use Python 3.11 or later. From the repository root, run the following commands on macOS or Linux.
 
 ```sh
 cd web
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
 python server.py
 ```
 
-Open http://localhost:3000. The first run creates a private database and admin key in `.purana-data/`. Keep both private. This server is intended for development and trusted testing.
+On Windows PowerShell, use `py -m venv .venv` and `.\.venv\Scripts\Activate.ps1` for the environment steps.
 
-- [Web, offline build, administration and tests](web/README.md)
-- [Android and iOS projects](mobile/README.md)
+Open [localhost on port 3000](http://localhost:3000). To try multiplayer, open two browser sessions, create a room in one and join with the six-character code in the other.
 
-The mobile project bundles a snapshot of the web client in `mobile/www`. Refresh it after editing the web frontend, then run `npm run sync` in the mobile directory.
+The first run creates `.purana-data/` at the repository root. Keep the database and admin key private. This development server is intended for trusted testing. Review security, privacy and hosting before a public deployment.
+
+## Offline and mobile editions
+
+- **Offline browser** — Open `web/index.html` with its supporting files in place. To build a single portable HTML file, run `node build.cjs` inside `web/`.
+- **Android and iOS** — The [Capacitor projects](mobile/README.md) include a local copy of the web client. Building signed apps requires the relevant platform SDKs and signing credentials.
+
+Accounts, multiplayer, shared rankings and administration require the server.
+
+## Development and testing
+
+From `web/`, run `python test_server.py` to test the API with an in-memory database. Run `node build.cjs` after editing the bundled questions to validate the bank and rebuild the offline file and server data. Restart the server to load the updated bank.
+
+See the [web development guide](web/README.md) for question editing, source review and imports. When updating mobile, refresh the frontend files in `mobile/www/` and run `npm run sync` from `mobile/`.

@@ -12,3 +12,5 @@ local.properties
 *.p12
 *.pem
 Purana-Quiz.html
+
+.venv/
