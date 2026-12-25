@@ -68,6 +68,6 @@ Accounts, multiplayer, shared rankings and administration require the server.
 
 ## Development and testing
 
-From `web/`, run `python test_server.py` to test the API with an in-memory database. Run `node build.cjs` after editing the bundled questions to validate the bank and rebuild the offline file and server data. Restart the server to load the updated bank.
+From `web/`, run `python test_server.py` to test the API with an isolated temporary database. Run `node build.cjs` after editing the bundled questions to validate the bank and rebuild the offline file and server data. Restart the server to load the updated bank.
 
 See the [web development guide](web/README.md) for question editing, source review and imports. When updating mobile, refresh the frontend files in `mobile/www/` and run `npm run sync` from `mobile/`.

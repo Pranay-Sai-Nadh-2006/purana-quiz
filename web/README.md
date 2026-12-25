@@ -10,7 +10,7 @@ For the standalone edition, open Purana-Quiz.html. Guest history and preferences
 
 Select a topic or Mixed quiz. Choose difficulty, chapter, question count and Timed or Practice mode. Each timed question starts at 15 seconds. Use the 50:50, hint and extra time buttons once each per round. All rounds award five coins per right answer. Practice does not count for shared rankings. My scores shows badges, streaks, progress, and missed-question retries. The dashboard uses the last 500 completed rounds. Daily challenge uses the UTC date. Streaks use the player's local calendar.
 
-Learn opens 36 short readings with notes and linked quizzes. The three Gita lessons group chapters 1–6, 7–12 and 13–18. Each of 12 topics has an introductory set in Telugu, Hindi, Kannada and Tamil. Select a language from the home screen. Other chapters, some controls, and study materials are in English. The optional music is a synthesized instrumental loop.
+Learn opens 36 short readings with notes and linked quizzes. The three Gita lessons group chapters 1–6, 7–12 and 13–18. All 12 topics have quizzes in Telugu, Hindi, Kannada and Tamil. Select a language from the home screen. Some controls, and study materials are in English. The optional music is a synthesized instrumental loop.
 
 ## Shared features
 
@@ -26,4 +26,4 @@ The bank has 303 direct English questions and 183 translated questions per regio
 
 ## Development
 
-Edit questions.js and library.js for the bundled data, app.js for play, plus.js for extra views, style.css for presentation. Run `node build.cjs` from this directory to validate the base records and rebuild bank.json and ../Purana-Quiz.html. Restart the Python server after changing bank.json. Run `python test_server.py` for the isolated in-memory API tests. The mobile archive contains separate Capacitor projects and its own README. The Lora and DM Sans font licenses are in assets.
+Edit questions.js and library.js for the bundled data, app.js for play, plus.js for extra views, style.css for presentation. Run `node build.cjs` from this directory to validate the base records and rebuild bank.json and ../Purana-Quiz.html. Restart the Python server after changing bank.json. Run `python test_server.py` for the isolated API tests using a temporary database. The mobile archive contains separate Capacitor projects and its own README. The Lora and DM Sans font licenses are in assets.

@@ -1,4 +1,4 @@
-const cacheName='purana-v5'
+const cacheName='purana-v6'
 const files=['./','index.html','app.js','questions.js','library.js','plus.js','style.css','manifest.webmanifest',...['lotus.svg','flourish.svg','mandala.svg','more.webp','stories.webp','dm-sans.woff2','lora.woff2','icon192.png','icon512.png'].map(x=>'assets/'+x)]
 self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))

@@ -49,6 +49,9 @@ def save(q):
     obj=dict(id=key,topic=int(q['topic']),level=int(q['level']),prompt=content(q['prompt']),options=[content(x) for x in q['options']],note=content(q['note']),source=content(q['source']),verified=bool(q.get('verified')))
     check(obj['topic'] in range(12) and obj['level'] in range(1,5) and len(set(obj['options']))==len(obj['options'])==4,'Check the topic, difficulty and four distinct answers.')
     if obj['topic']==old.get('topic') and 'unit' in old: obj['unit']=old['unit']
+    base=original.get(key,{})
+    if 'index' in base and all(obj[k]==base[k] for k in ('topic','prompt','options')):
+        obj.update(index=base['index'],unit=base['unit'])
     db.execute('replace into edits values(?,?)',(key,json.dumps(obj)))
     db.execute('delete from reports where id=?',(key,))
 def excel(data):
@@ -114,7 +117,9 @@ def api(handler,action,p):
                 if rooms[old]['created']<now-1800: del rooms[old]
             if action=='create':
                 code=secrets.token_hex(3).upper()
-                ids=secrets.SystemRandom().sample([k for k,v in active().items() if v and 'index' in v and v['unit']%3==0 and v['level']<=2],5)
+                eligible=[k for k,v in active().items() if v and 'index' in v and v['level']<=2]
+                check(len(eligible)>=5,'Multiplayer needs five translated easy or medium questions.')
+                ids=secrets.SystemRandom().sample(eligible,5)
                 rooms[code]=dict(ids=ids,created=now,start=0,players={})
             else: code=p['code'].upper()
             check(code in rooms,'Room closed or code not found.')

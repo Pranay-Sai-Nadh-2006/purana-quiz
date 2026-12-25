@@ -97,17 +97,7 @@ function storePrefs(){
 }
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const languageNames=['English','తెలుగు','हिन्दी','தமிழ்','ಕನ್ನಡ']
-const translated=q=>q.index!==undefined
-function localize(q){
- if(!lang()||!translated(q))return q
- const chapter=q.unit%3,i=q.index
- const prompts=regionalPrompts[(lang()-1)*12+q.topic]
- const extra=chapterTranslations[lang()][q.topic*2+chapter-1]
- const pairs=chapter===0?decks[lang()][q.topic]:q.topic===6?extra.map(([name])=>[null,name]):extra
- const prompt=q.topic===6?prompts[0].replace('#',chapter*6+i+1):chapter?pairs[i][0]:prompts[i]
- const options=[0,1,2,3].map(k=>pairs[(i+k)%pairs.length][1])
- return {...q,prompt,options,note:''}
-}
+const localize=q=>localizedQuestion(q,lang())
 const today=(n=0)=>{const d=new Date();d.setDate(d.getDate()-n);return day(d)}
 const day=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')
 let alertTimer
@@ -190,8 +180,14 @@ function setup(id,count=10,opt={}){
    const level=+$('#level').value,unit=+($('#unit')?.value??-1)
    pool=t.questions.filter(q=>(!level||q.level===level)&&(!lang()||translated(q))&&(unit<0||q.unit===unit))
    input.max=pool.length
-   $('#limit').textContent='1 – '+pool.length
-   document.querySelectorAll('[data-n]').forEach((el,i)=>{const n=pool.length<10?[1,2,3,5][i]:pool.length<20?[5,10,15,pool.length][i]:[5,10,15,20][i];el.hidden=i===3&&pool.length===15;el.style.display=el.hidden?"none":"";el.dataset.n=n;el.textContent=n})
+   $('#limit').textContent=pool.length?'1 – '+pool.length:'No questions available for these filters.'
+   const presets=pool.length<10?[1,2,3]:[5,10,15]
+   const counts=[...new Set([...presets,Math.min(pool.length,20)])].filter(x=>x>0&&x<=pool.length)
+   dialog.querySelectorAll('[data-n]').forEach((el,i)=>{
+    el.style.display=i<counts.length?'':'none'
+    el.dataset.n=counts[i]||0
+    el.textContent=el.dataset.n
+   })
    if(n!=null)input.value=Math.min(pool.length,Math.max(1,n))
    dialog.querySelectorAll('[data-n]').forEach(el=>{el.disabled=+el.dataset.n>pool.length;el.setAttribute('aria-pressed',el.dataset.n===input.value)})
    $('#less').disabled=+input.value<=1;$('#more').disabled=+input.value>=pool.length

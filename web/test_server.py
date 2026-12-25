@@ -1,8 +1,9 @@
 import sqlite3,json,http.client,threading,time,sys,openpyxl,io
 sys.path.insert(0,'.')
+import tempfile, os
+temp=tempfile.TemporaryDirectory()
+os.environ['QUIZ_DATA_DIR']=temp.name
 import server as s
-s.db=sqlite3.connect(':memory:',check_same_thread=False)
-s.db.executescript(s.Path('server.py').read_text().split("db.executescript('''")[1].split("'''")[0])
 test=s.ThreadingHTTPServer(('127.0.0.1',0),s.Handler)
 threading.Thread(target=test.serve_forever,daemon=True).start()
 def call(action,p={},cookie='',key=''):
@@ -33,6 +34,13 @@ assert [x['score'] for x in result['players']]==[5,0]
 call('result',dict(ids=r1['ids'],topic=12,mode='Live',picks=picks),sess)
 assert call('board',{'days':7})==[['tester',5,1]]
 def admin(**p):return call('admin',p,key=s.admin)
+translated=s.original['l1-0-0'].copy()
+translated.update(verified=True,level=2)
+admin(op='save',q=translated)
+assert s.active()[translated['id']]['index']==0
+translated['prompt']='Who played dice for Duryodhana?'
+admin(op='save',q=translated)
+assert 'index' not in s.active()[translated['id']]
 q=s.original['o0-0'].copy()
 call('report',dict(id=q['id'],msg='sample'))
 assert admin()['reports']
@@ -49,3 +57,5 @@ wb.save(raw)
 assert call('admin',raw.getvalue(),key=s.admin)['count']==1
 print('Account, ranking, two-client race, report, review, delete and Excel import OK')
 test.shutdown()
+s.db.close()
+temp.cleanup()
