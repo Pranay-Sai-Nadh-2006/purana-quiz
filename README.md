@@ -1,5 +1,7 @@
 # Purana Quiz
 
+**[Play Purana Quiz online](https://purana-quiz-tq86.onrender.com/)** — Open in your browser and play as a guest. No installation required.
+
 Purana Quiz is a web and mobile learning app for exploring Indian epics, Puranas and traditions through short readings and multiple-choice quizzes. Players can answer in **English, Telugu, Hindi, Tamil or Kannada**, check the correct answer after every question and retry mistakes at their own pace.
 
 <p align="center">
