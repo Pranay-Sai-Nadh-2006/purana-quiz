@@ -33,17 +33,25 @@ The bundled bank has **303 English questions**. Telugu, Hindi, Tamil and Kannada
 - **Shared play** supports accounts, weekly and monthly rankings, challenge links and two-player rooms on the same server.
 - **Administration** lets editors review reports, maintain questions, upload category artwork and import an [Excel workbook](web/template.xlsx).
 
-## Deploy a demo on Render
+## How the live site works
+
+The browser runs HTML, CSS and JavaScript. Render hosts the Python server, which connects to Supabase PostgreSQL over TLS using Psycopg.
+
+**Signed-in players keep their scores across redeployments.** Supabase stores accounts, quiz history, question edits, reports and topic images by URL. The server calculates rankings from saved results. Live multiplayer rooms stay in server memory and end when the server restarts.
+
+## Deploy your own copy on Render
 
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Pranay-Sai-Nadh-2006/purana-quiz)
 
 Review the [Blueprint](render.yaml) in Render, confirm the free plan and deploy. When the service is live, share its HTTPS URL. The first request after inactivity can take longer.
 
-**Free hosting uses temporary storage.** Accounts, rankings and editorial changes can disappear on spin-down, restart or redeploy. For durable SQLite storage, attach a persistent disk on a supported paid plan and set `QUIZ_DATA_DIR` to its mount path outside the web root. Run a single instance. Render generates a separate `QUIZ_ADMIN_KEY` in the service environment. Keep it private.
+The Blueprint alone uses temporary SQLite storage. A restart, spin-down or redeployment can erase that copy’s data. For persistent storage like the live site, follow the [Supabase setup guide](web/README.md#supabase) and set `DATABASE_URL` in Render before accepting sign-ups.
+
+Run a single server instance for multiplayer. Render generates a separate `QUIZ_ADMIN_KEY` for your service. Keep both credentials in the server environment and out of GitHub.
 
 ## Run the web app
 
-The frontend uses HTML, CSS and JavaScript. The Python server uses SQLite by default and supports [PostgreSQL](web/README.md#postgresql-storage) through DATABASE_URL. Use Python 3.11 or later. From the repository root, run the following commands on macOS or Linux.
+Local development uses SQLite by default. To use [PostgreSQL](web/README.md#postgresql-storage), set `DATABASE_URL` to a development database. Use Python 3.11 or later. From the repository root, run the following commands on macOS or Linux.
 
 ```sh
 cd web
