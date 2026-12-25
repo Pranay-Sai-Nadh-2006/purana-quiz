@@ -37,3 +37,9 @@ On Render use an internal connection URL from a database in the same workspace a
 To preserve an accessible SQLite database, stop writes and make a consistent backup before changing hosts. With DATABASE_URL targeting a new empty PostgreSQL database, run `python migrate_sqlite.py /path/to/backup.sqlite` before launching the new service. Compare the reported row counts. Accounts, scores, edits, reports and category images are copied transactionally. Players sign in again. The admin key is configured separately. This tool requires a local snapshot and cannot retrieve a remote temporary file.
 
 For integration tests use `python test_server.py` with TEST_DATABASE_URL pointing only to a fresh disposable PostgreSQL database. The test writes sample data. With TEST_DATABASE_URL unset the same tests use temporary SQLite.
+
+### Supabase
+
+Use a dedicated project and the **Session pooler** connection string from Connect, usually on port 5432. Store the complete PostgreSQL URI in Render as DATABASE_URL. Percent-encode special characters in the database password. Never put credentials in GitHub, the web client or screenshots.
+
+For Supabase hosts the server requires TLS and creates its tables in the purana_quiz schema. Keep this schema out of the exposed Data API schemas. The database role must be able to create the schema and its tables. For a custom database hostname set QUIZ_PRIVATE_SCHEMA=1 and include sslmode=require or stronger in the URL. Changing schemas does not move existing tables. Back up the source before switching.

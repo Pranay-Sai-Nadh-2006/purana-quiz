@@ -31,7 +31,10 @@ r1=call('create',cookie=sess)
 r2=call('join',{'code':r1['code']})
 assert r1['ids']==r2['ids']
 time.sleep(4.2)
-picks=[s.active()[k]['options'][0] for k in r1['ids']]
+def active_records():
+    with s.db.transaction():
+        return s.active()
+picks=[active_records()[k]['options'][0] for k in r1['ids']]
 for i,pick in enumerate(picks):
     for r in [r1,r2]:
         result=call('play',dict(code=r['code'],seat=r['seat'],index=i,pick=pick if r is r1 else None))
@@ -47,19 +50,21 @@ def admin(**p):return call('admin',p,key=s.admin)
 translated=s.original['l1-0-0'].copy()
 translated.update(verified=True,level=2)
 admin(op='save',q=translated)
-assert s.active()[translated['id']]['index']==0
+assert active_records()[translated['id']]['index']==0
 translated['prompt']='Who played dice for Duryodhana?'
 admin(op='save',q=translated)
-assert 'index' not in s.active()[translated['id']]
+assert 'index' not in active_records()[translated['id']]
 q=s.original['o0-0'].copy()
 call('report',dict(id=q['id'],msg='sample'))
 assert admin()['reports']
 q['verified']=True
 admin(op='save',q=q)
 assert not admin()['reports']
-assert s.active()[q['id']]['verified']
+assert active_records()[q['id']]['verified']
+if s.db.url and s.db.private_schema:
+    with s.db.transaction(): assert s.rows("select current_schema()")[0][0]=="purana_quiz"
 admin(op='delete',id=q['id'])
-assert not s.active()[q['id']]
+assert not active_records()[q['id']]
 wb=openpyxl.load_workbook('template.xlsx')
 wb.active.append([1,1,q['prompt'],*q['options'],q['note'],q['source']])
 raw=io.BytesIO()

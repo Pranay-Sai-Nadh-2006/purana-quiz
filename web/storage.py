@@ -1,5 +1,7 @@
 """One database connection per service, serialized by the server request lock."""
 import sqlite3
+import os
+from urllib.parse import urlsplit
 from contextlib import contextmanager
 
 SCHEMA = (
@@ -21,7 +23,13 @@ class Storage:
             self.connection = sqlite3.connect(local_file, check_same_thread=False)
         elif not url.startswith(('postgres://', 'postgresql://')):
             raise ValueError("DATABASE_URL must be a PostgreSQL connection URL")
+        host = (urlsplit(url).hostname or '').lower() if url else ''
+        self.supabase = host.endswith(('.supabase.co', '.supabase.com'))
+        self.private_schema = self.supabase or os.getenv('QUIZ_PRIVATE_SCHEMA') == '1'
         with self.transaction():
+            if url and self.private_schema:
+                self.execute('CREATE SCHEMA IF NOT EXISTS purana_quiz')
+                self.execute('REVOKE ALL ON SCHEMA purana_quiz FROM PUBLIC')
             for statement in SCHEMA:
                 self.execute(statement)
 
@@ -35,8 +43,16 @@ class Storage:
     def transaction(self):
         if self.url and (self.connection is None or self.connection.closed):
             import psycopg
-            self.connection = psycopg.connect(self.url, autocommit=True, connect_timeout=8)
+            options = {}
+            if self.supabase:
+                from psycopg.conninfo import conninfo_to_dict
+                mode = conninfo_to_dict(self.url).get('sslmode')
+                options['sslmode'] = mode if mode in ('verify-ca', 'verify-full') else 'require'
+            self.connection = psycopg.connect(self.url, autocommit=True, connect_timeout=8,
+                                              prepare_threshold=None, **options)
         with self.connection.transaction() if self.url else self.connection:
+            if self.url and self.private_schema:
+                self.execute('SET LOCAL search_path TO purana_quiz')
             yield
 
     def rankings(self, since):
